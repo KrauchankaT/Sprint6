@@ -1,42 +1,24 @@
 package praktikum.sprint6;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
 import praktikum.sprint6.pom.AboutRentingForm;
 import praktikum.sprint6.pom.MainPage;
 import praktikum.sprint6.pom.OrderForm;
 import praktikum.sprint6.steps.Steps;
 
 import java.time.LocalDate;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class OrderTest {
+public class OrderTest extends BaseTest {
 
-    private WebDriver webDriver;
-
-    @BeforeEach
-    public void setUp(){
-        webDriver = WebDriverFactory.createDriver(System.getProperty("browser", "chrome"));
-    }
-
-    @Test
-    public void makeOrderWithButtonAtTheTop(){
-        MainPage mainPage = new MainPage();
-        makeOrder(mainPage.getButtonOrderAtTheTop());
-    }
-
-    @Test
-    public void makeOrderWithButtonAtTheBottom(){
-        MainPage mainPage = new MainPage();
-        makeOrder(mainPage.getButtonOrderAtTheBottom());
-    }
-
-    // Общий сценарий: отличается только кнопкой входа на форму заказа
-    private void makeOrder(By entryButton) {
+    @ParameterizedTest(name = "Заказ: {0}")
+    @MethodSource("orderData")
+    public void makeOrder(String caseName, OrderData data) {
         MainPage mainPage = new MainPage();
         OrderForm orderForm = new OrderForm();
         AboutRentingForm aboutRentingForm = new AboutRentingForm();
@@ -49,12 +31,12 @@ public class OrderTest {
 
         steps.open(mainPage.getUrl())
                 .acceptCookies(mainPage.getCookieButton())
-                .click(entryButton)
-                .enterText(orderForm.getInputName(), "Вася")
-                .enterText(orderForm.getInputSurname(),"Тестов")
-                .enterText(orderForm.getInputAddress(), "Москва")
-                .selectOption(orderForm.getInputMetroStation(), orderForm.getMetroStationOption("Лубянка"))
-                .enterPhone(orderForm.getInputPhone(), "+375 (29) 451-96-62")
+                .click(data.getEntryButton())
+                .enterText(orderForm.getInputName(), data.getName())
+                .enterText(orderForm.getInputSurname(), data.getSurname())
+                .enterText(orderForm.getInputAddress(), data.getAddress())
+                .selectOption(orderForm.getInputMetroStation(), orderForm.getMetroStationOption(data.getMetroStation()))
+                .enterPhone(orderForm.getInputPhone(), data.getPhone())
                 .click(orderForm.getButtonNext())
                 .clickWhenClickable(aboutRentingForm.getDateByWhichToBringTheScooter());
 
@@ -66,9 +48,9 @@ public class OrderTest {
         steps.clickWhenClickable(aboutRentingForm.getCalendarDay(String.valueOf(targetDate.getDayOfMonth())))
                 .selectOption(
                         aboutRentingForm.getRentalPeriodDropdown(),
-                        aboutRentingForm.getRentalPeriodOption("трое суток"))
-                .click(aboutRentingForm.getCheckboxBlack())
-                .enterText(aboutRentingForm.getCommentForTheCourier(), "Привет. Это тест")
+                        aboutRentingForm.getRentalPeriodOption(data.getRentalPeriod()))
+                .click(colorCheckbox(aboutRentingForm, data.getColor()))
+                .enterText(aboutRentingForm.getCommentForTheCourier(), data.getComment())
                 .click(aboutRentingForm.getButtonOrder())
                 .waitForVisibility(aboutRentingForm.getOrderModalHeader());
 
@@ -87,8 +69,27 @@ public class OrderTest {
                 "Неверный текст финального модального окна: " + completedModalText);
     }
 
-    @AfterEach
-    public void tearDown(){
-        webDriver.quit();
+    private static Stream<Arguments> orderData() {
+        MainPage mainPage = new MainPage();
+
+        // У каждой кнопки «Заказать» — свой набор данных
+        return Stream.of(
+                Arguments.of("кнопка в шапке", new OrderData(
+                        "Вася", "Тестов", "Москва", "Лубянка",
+                        "+375 (29) 451-96-62", "трое суток", "чёрный", "Привет. Это тест")
+                        .withButton(mainPage.getButtonOrderAtTheTop())),
+                Arguments.of("кнопка внизу", new OrderData(
+                        "Петя", "Петров", "Москва", "Черкизовская",
+                        "+79998887766", "сутки", "серый", "Позвонить за час до доставки")
+                        .withButton(mainPage.getButtonOrderAtTheBottom()))
+        );
     }
+
+    // Чекбокс цвета самоката по значению из набора данных
+    private By colorCheckbox(AboutRentingForm aboutRentingForm, String color) {
+        return "серый".equals(color)
+                ? aboutRentingForm.getCheckboxGrey()
+                : aboutRentingForm.getCheckboxBlack();
+    }
+
 }

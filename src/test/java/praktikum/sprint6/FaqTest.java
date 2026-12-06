@@ -1,12 +1,8 @@
 package praktikum.sprint6;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.openqa.selenium.WebDriver;
 import praktikum.sprint6.pom.MainPage;
 import praktikum.sprint6.steps.Steps;
 
@@ -14,14 +10,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class FaqTest {
-
-    private WebDriver  webDriver;
-
-    @BeforeEach
-    public void setUp(){
-        webDriver = WebDriverFactory.createDriver(System.getProperty("browser", "chrome"));
-    }
+public class FaqTest extends BaseTest {
 
     @ParameterizedTest
     @MethodSource("answersData")
@@ -48,11 +37,6 @@ public class FaqTest {
                 Arguments.of(6, "Да, пока самокат не привезли. Штрафа не будет, объяснительной записки тоже не попросим. Все же свои."),
                 Arguments.of(7, "Да, обязательно. Всем самокатов! И Москве, и Московской области.")
         );
-    }
-
-    @AfterEach
-    public void tearDown(){
-        webDriver.quit();
     }
 
 }
